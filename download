@@ -1,0 +1,16 @@
+# Local environment and secrets
+.env
+.env.*
+*.pem
+*.key
+service-account*.json
+firebase-adminsdk*.json
+
+# Local development / editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Never commit Git metadata from an uploaded project archive
+.git/

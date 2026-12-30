@@ -1,0 +1,1517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Waste | Collection Management</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+}
+
+:root {
+    --green: #087443;
+    --dark: #06452f;
+    --light: #e9f6ee;
+    --bg: #f4f7f5;
+    --text: #17251e;
+    --muted: #75827a;
+    --border: #e3eae5;
+    --red: #dc2626;
+    --orange: #f58220;
+}
+
+body { background: var(--bg); color: var(--text); }
+.layout { display: flex; min-height: 100vh; }
+
+.sidebar {
+    width: 245px;
+    background: var(--dark);
+    color: white;
+    padding: 28px 17px;
+    position: fixed;
+    inset: 0 auto 0 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.logo { font-size: 23px; font-weight: bold; padding: 0 12px; margin-bottom: 8px; }
+.logo-sub { color: #b7d3c3; font-size: 12px; padding: 0 12px; margin-bottom: 38px; }
+.nav-label { color: #a9c7b6; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; padding: 0 12px; margin-bottom: 12px; }
+
+.nav-item {
+    display: flex;
+    gap: 13px;
+    align-items: center;
+    padding: 14px 13px;
+    margin-bottom: 7px;
+    border-radius: 10px;
+    color: #dcebe2;
+    cursor: pointer;
+    font-size: 14px;
+    transition: .2s;
+}
+
+.nav-item:hover, .nav-item.active { background: #176b49; color: white; }
+
+.sidebar-bottom {
+    margin-top: auto;
+    border-top: 1px solid #47735e;
+    padding-top: 20px;
+    color: #c5dccd;
+    font-size: 12px;
+    line-height: 1.8;
+    padding-left: 12px;
+}
+
+.main { margin-left: 245px; width: calc(100% - 245px); padding: 30px; }
+.topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 28px; }
+.topbar h1 { font-size: 26px; }
+.topbar p { color: var(--muted); font-size: 13px; margin-top: 7px; }
+.admin { background: white; padding: 11px 16px; border: 1px solid var(--border); border-radius: 12px; font-size: 13px; }
+.page { display: none; }
+.page.active { display: block; }
+
+.welcome {
+    background: linear-gradient(110deg, #06452f, #118653);
+    color: white;
+    border-radius: 18px;
+    padding: 27px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+}
+
+.welcome h2 { font-size: 23px; margin-bottom: 10px; }
+.welcome p { color: #d5eadc; font-size: 13px; line-height: 1.6; max-width: 520px; }
+.welcome-icon { font-size: 65px; padding: 10px 25px; }
+
+.section-heading { display: flex; justify-content: space-between; align-items: center; margin: 25px 0 14px; }
+.section-heading h2 { font-size: 18px; }
+.section-heading p { color: var(--muted); font-size: 12px; margin-top: 5px; }
+
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; }
+
+.card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 15px;
+    padding: 19px;
+    box-shadow: 0 3px 12px rgba(0,0,0,.025);
+}
+
+.stat-icon {
+    width: 39px;
+    height: 39px;
+    display: grid;
+    place-items: center;
+    border-radius: 11px;
+    background: var(--light);
+    font-size: 19px;
+    margin-bottom: 15px;
+}
+
+.stat-value { font-size: 29px; font-weight: bold; }
+.stat-title { font-size: 12px; color: var(--muted); margin-top: 5px; }
+.dashboard-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 17px; margin-top: 20px; }
+.progress-row { margin: 17px 0; }
+.progress-info { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 8px; }
+.bar { height: 9px; background: #e7ede9; border-radius: 20px; overflow: hidden; }
+.fill { height: 100%; border-radius: 20px; }
+.green { background: #168449; }
+.orange { background: var(--orange); }
+.red { background: var(--red); }
+
+.bin-list { display: grid; gap: 12px; }
+.bin-card { display: flex; justify-content: space-between; align-items: center; gap: 15px; }
+.bin-left { display: flex; gap: 13px; align-items: center; flex: 1; }
+.bin-icon { background: var(--light); padding: 12px; border-radius: 12px; font-size: 22px; }
+.bin-name { font-weight: bold; font-size: 14px; }
+.bin-location { color: var(--muted); font-size: 12px; margin-top: 5px; }
+.bin-percent { font-weight: bold; font-size: 17px; }
+.source { display: inline-block; margin-top: 6px; padding: 4px 8px; border-radius: 20px; background: var(--light); color: var(--green); font-size: 10px; }
+.status { font-size: 11px; font-weight: bold; margin-top: 7px; }
+.normal { color: var(--green); }
+.nearly { color: var(--orange); }
+.full { color: var(--red); }
+
+.status.green, .status.orange, .status.red,
+.bin-percent.green, .bin-percent.orange, .bin-percent.red {
+    background: transparent;
+}
+
+.table-wrap { background: white; border: 1px solid var(--border); border-radius: 15px; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; min-width: 550px; }
+th, td { text-align: left; padding: 16px; border-bottom: 1px solid var(--border); font-size: 13px; }
+th { background: #f8faf8; color: var(--muted); font-size: 11px; text-transform: uppercase; }
+
+.badge { padding: 6px 10px; border-radius: 20px; font-size: 11px; font-weight: bold; }
+.badge.green-bg { background: #e7f6ed; color: var(--green); }
+.badge.orange-bg { background: #fff2e5; color: #c56a0b; }
+.badge.red-bg { background: #fdeaea; color: var(--red); }
+
+.button {
+    background: var(--green);
+    color: white;
+    padding: 11px 17px;
+    border: none;
+    border-radius: 9px;
+    cursor: pointer;
+    font-size: 13px;
+}
+.button:hover { background: var(--dark); }
+
+.calendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-top: 15px; text-align: center; }
+.calendar div { background: #f7faf8; border-radius: 8px; padding: 13px 5px; font-size: 12px; }
+.calendar .day { background: var(--light); color: var(--green); font-weight: bold; }
+.alert { border-left: 4px solid var(--orange); margin-bottom: 13px; }
+.alert.critical { border-left-color: var(--red); }
+.profile-card { max-width: 600px; }
+.profile-avatar { background: var(--light); width: 65px; height: 65px; border-radius: 50%; display: grid; place-items: center; font-size: 28px; margin-bottom: 15px; }
+
+@media(max-width: 1000px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .dashboard-grid { grid-template-columns: 1fr; }
+}
+
+@media(max-width: 650px) {
+    .sidebar {
+        width: 100%;
+        height: 66px;
+        inset: auto 0 0 0;
+        padding: 5px;
+        flex-direction: row;
+        justify-content: space-around;
+        z-index: 10;
+    }
+    .logo, .logo-sub, .nav-label, .sidebar-bottom { display: none; }
+    .nav-item { flex-direction: column; gap: 3px; font-size: 10px; padding: 9px 5px; margin: 0; }
+    .main { margin: 0; width: 100%; padding: 18px 14px 85px; }
+    .topbar h1 { font-size: 21px; }
+    .admin { display: none; }
+    .welcome-icon { display: none; }
+    .welcome { padding: 22px; }
+    .welcome h2 { font-size: 19px; }
+    .stats { gap: 10px; }
+    .card { padding: 14px; }
+}
+
+/* MACHINE LEARNING PREDICTION CARDS */
+.prediction-card {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 22px;
+    margin-bottom: 15px;
+    box-shadow: 0 3px 12px rgba(0,0,0,.035);
+    transition: transform .2s, box-shadow .2s;
+}
+.prediction-card:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,.07); }
+.prediction-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; }
+.prediction-header h3 { font-size: 17px; }
+.prediction-source { font-size: 11px; padding: 6px 10px; border-radius: 20px; background: var(--light); color: var(--green); font-weight: bold; }
+.prediction-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 18px; }
+.prediction-metric { background: #f7faf8; padding: 14px; border-radius: 11px; }
+.prediction-metric span { display: block; color: var(--muted); font-size: 12px; margin-bottom: 7px; }
+.prediction-metric strong { font-size: 23px; }
+.prediction-progress { margin-bottom: 15px; }
+.prediction-progress-info { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 7px; }
+.prediction-track { height: 9px; background: #e8eee9; border-radius: 20px; overflow: hidden; }
+.prediction-fill { height: 100%; border-radius: 20px; }
+.priority-badge { display: inline-block; padding: 6px 12px; border-radius: 20px; font-size: 11px; font-weight: bold; }
+.priority-critical { background: #fee2e2; color: #b91c1c; }
+.priority-high { background: #ffedd5; color: #c2410c; }
+.priority-medium { background: #fef3c7; color: #92400e; }
+.priority-low { background: #dcfce7; color: #166534; }
+.prediction-recommendation { margin-top: 13px; font-size: 13px; font-weight: bold; }
+.prediction-window { color: var(--muted); font-size: 12px; margin-top: 7px; }
+.prediction-updated { color: var(--muted); font-size: 11px; margin-top: 15px; padding-top: 12px; border-top: 1px solid var(--border); }
+
+@media(max-width: 650px) {
+    .prediction-card { padding: 16px; }
+    .prediction-metrics { gap: 9px; }
+    .prediction-metric strong { font-size: 19px; }
+}
+
+/* Dashboard and functional controls */
+.model-details { background:#fff; border:1px solid var(--border); border-radius:15px; padding:18px; margin-top:22px; }
+.model-details summary { cursor:pointer; font-size:16px; font-weight:700; color:var(--dark); list-style:none; }
+.model-details summary::-webkit-details-marker { display:none; }
+.model-details summary:after { content:"+"; float:right; font-size:20px; }
+.model-details[open] summary:after { content:"−"; }
+.model-details[open] summary { margin-bottom:18px; }
+.kpi-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:15px; }
+.overview-kpi-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.kpi-card { background:#fff; border:1px solid var(--border); border-radius:15px; padding:18px; }
+.kpi-card .stat-value { margin-top:8px; }
+.toolbar { display:flex; gap:10px; flex-wrap:wrap; margin:14px 0 18px; }
+.toolbar input, .toolbar select { padding:11px 12px; border:1px solid var(--border); border-radius:9px; background:#fff; font-size:13px; min-width:180px; }
+.button.secondary { background:#e9f6ee; color:var(--dark); }
+.button.danger { background:#dc2626; }
+.button:disabled { opacity:.55; cursor:not-allowed; }
+.empty-state { background:#fff; border:1px dashed #cbd8cf; border-radius:12px; padding:22px; text-align:center; color:var(--muted); font-size:13px; }
+.task-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:12px; }
+.task-actions select { padding:8px; border:1px solid var(--border); border-radius:8px; background:#fff; }
+.task-status { font-size:11px; font-weight:700; padding:5px 9px; border-radius:20px; background:#eef2f0; color:#52635a; }
+.task-status.completed { background:#dcfce7; color:#166534; }
+.task-status.in-progress { background:#dbeafe; color:#1d4ed8; }
+.connection-indicator { font-size:11px; color:var(--muted); margin-top:8px; }
+.profile-row { display:flex; justify-content:space-between; gap:12px; padding:12px 0; border-bottom:1px solid var(--border); font-size:13px; }
+@media(max-width:800px) { .kpi-grid,.overview-kpi-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:520px) { .kpi-grid { grid-template-columns:1fr; } .toolbar input,.toolbar select { width:100%; } .task-actions { align-items:stretch; } }
+
+/* Feedback and persistent alert management */
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.form-field{display:flex;flex-direction:column;gap:7px;margin-bottom:13px}
+.form-field label{font-size:12px;font-weight:700;color:var(--text)}
+.form-field input,.form-field select,.form-field textarea{width:100%;padding:11px 12px;border:1px solid var(--border);border-radius:9px;font:13px Arial,sans-serif;background:#fff}
+.form-field textarea{min-height:110px;resize:vertical}
+.form-field.full{grid-column:1/-1}
+.feedback-item{border:1px solid var(--border);border-radius:12px;padding:15px;margin-bottom:12px;background:#fff}
+.feedback-item p{font-size:13px;line-height:1.6;margin:9px 0;color:#435248}
+.feedback-meta{font-size:11px;color:var(--muted);margin-top:6px}
+.feedback-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.feedback-actions select{padding:8px;border:1px solid var(--border);border-radius:8px}
+@media(max-width:650px){.form-grid{grid-template-columns:1fr}}
+</style>
+</head>
+
+<body>
+
+<div id="loginScreen" style="
+    position:fixed;
+    inset:0;
+    background:#f4f7f5;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    z-index:9999;
+">
+    <div style="
+        background:white;
+        padding:35px;
+        border-radius:18px;
+        width:90%;
+        max-width:400px;
+        box-shadow:0 5px 25px rgba(0,0,0,.08);
+    ">
+        <h2 style="color:#06452f;margin-bottom:8px;">♻ Smart Waste</h2>
+        <p style="color:#75827a;margin-bottom:25px;">Administrator Login</p>
+
+        <form id="loginForm">
+            <label>Email Address</label>
+            <input id="loginEmail" type="email" required
+                style="width:100%;padding:12px;margin:8px 0 18px;border:1px solid #ddd;border-radius:8px;">
+
+            <label>Password</label>
+            <input id="loginPassword" type="password" required
+                style="width:100%;padding:12px;margin:8px 0 18px;border:1px solid #ddd;border-radius:8px;">
+
+            <button type="submit" class="button" style="width:100%;">Login</button>
+            <p id="loginError" style="color:red;margin-top:15px;font-size:13px;"></p>
+        </form>
+    </div>
+</div>
+
+<div class="layout" id="mainWebsite" style="display:none;">
+<aside class="sidebar">
+    <div class="logo">♻ Smart Waste</div>
+    <div class="logo-sub">Campus Collection System</div>
+    <div class="nav-label">Main Menu</div>
+
+    <div class="nav-item active" onclick="showPage('dashboard',this)">▦ Dashboard</div>
+    <div class="nav-item" onclick="showPage('bins',this)">▤ Waste Bins</div>
+    <div class="nav-item" onclick="showPage('schedule',this)">▦ Collection Schedule</div>
+    <div class="nav-item" onclick="showPage('history',this)">▤ Collection History</div>
+    <div class="nav-item" onclick="showPage('alerts',this)">♧ Alerts</div>
+    <div class="nav-item" onclick="showPage('feedback',this)">✉ Feedback & Reports</div>
+    <div class="nav-item" onclick="showPage('profile',this)">♙ Profile</div>
+
+    <div class="sidebar-bottom">
+        SMART WASTE SYSTEM<br>
+        Version 1.0<br>
+        Campus Monitoring
+    </div>
+</aside>
+
+<main class="main">
+<header class="topbar">
+    <div>
+        <h1 id="pageTitle">Dashboard</h1>
+        <p id="pageSubtitle">Campus waste collection overview</p>
+    </div>
+    <div class="admin">👤 Campus Administrator</div>
+</header>
+
+<section id="dashboard" class="page active">
+    <div class="welcome">
+        <div>
+            <h2>Smart Waste Monitoring</h2>
+            <p>Monitor campus bin conditions and review collection recommendations generated from six-hour ML predictions.</p>
+            <p id="lastDataUpdate" class="connection-indicator">Demonstration data · Offline preview</p>
+        </div>
+        <div class="welcome-icon">♻️</div>
+    </div>
+
+    <div class="section-heading">
+        <div><h2>System Overview</h2><p>Sample overview of six registered waste bins</p></div>
+        <button class="button secondary" onclick="refreshDashboard()">Refresh View</button>
+    </div>
+
+    <div class="kpi-grid overview-kpi-grid">
+        <div class="kpi-card"><div class="stat-icon">🗑️</div><div class="stat-value" id="totalBins">6</div><div class="stat-title">Registered Bins</div></div>
+        <div class="kpi-card"><div class="stat-icon">🟢</div><div class="stat-value" id="normalBins">0</div><div class="stat-title">Normal Bins (0–69%)</div></div>
+        <div class="kpi-card"><div class="stat-icon">🚨</div><div class="stat-value" id="fullBins">0</div><div class="stat-title">Full Bins (90%+)</div></div>
+        <div class="kpi-card"><div class="stat-icon">⏳</div><div class="stat-value" id="attentionBins">0</div><div class="stat-title">Nearly Full (70–89%)</div></div>
+    </div>
+
+    <div class="dashboard-grid">
+        <div class="card">
+            <h3>Current Bin Status</h3>
+            <p class="stat-title">Demonstration bin fill levels</p>
+            <div id="dashboardBins" class="bin-list" style="margin-top:18px"></div>
+        </div>
+        <div class="card">
+            <h3>ML Collection Priorities</h3>
+            <p class="stat-title">Bins requiring collection attention</p>
+            <div id="priorityList" style="margin-top:18px"></div>
+            <button class="button" style="margin-top:14px" onclick="showPage('schedule')">Manage Collection Schedule</button>
+        </div>
+    </div>
+
+    <div class="section-heading">
+        <div><h2>Latest ML Predictions</h2><p>Random Forest prediction for the next six hours</p><p id="lastPredictionUpdate" class="connection-indicator">Demonstration prediction data</p></div>
+    </div>
+    <div id="dashboardPredictions" class="bin-list"></div>
+
+    <details class="model-details">
+        <summary>View Model Performance & Evaluation</summary>
+        <div class="stats">
+            <div class="card"><div class="stat-icon">🎯</div><div class="stat-value">99.43%</div><div class="stat-title">R² Score</div></div>
+            <div class="card"><div class="stat-icon">📊</div><div class="stat-value">1.3898</div><div class="stat-title">Mean Absolute Error (MAE)</div></div>
+            <div class="card"><div class="stat-icon">📉</div><div class="stat-value">3.0092</div><div class="stat-title">Mean Squared Error (MSE)</div></div>
+            <div class="card"><div class="stat-icon">📈</div><div class="stat-value">1.7347</div><div class="stat-title">Root Mean Squared Error (RMSE)</div></div>
+        </div>
+
+        <p class="stat-title" style="margin-top:12px;line-height:1.7">Evaluation results are based on the project's synthetic waste-bin dataset and a held-out test set. These metrics indicate performance on the generated dataset and should not be interpreted as verified real-world accuracy.</p>
+
+        <div class="card" style="margin-top:15px">
+            <h3>Model Information</h3>
+            <div class="profile-row"><span>Algorithm</span><b>Random Forest Regression</b></div>
+            <div class="profile-row"><span>Prediction Target</span><b>Bin Fill Level (Next 6 Hours)</b></div>
+            <div class="profile-row"><span>Training Records</span><b>6,215</b></div>
+            <div class="profile-row"><span>Testing Records</span><b>1,593</b></div>
+        </div>
+
+        <div class="card" style="margin-top:15px">
+            <h3>Actual vs Predicted Fill Level</h3>
+            <p class="stat-title" style="margin:8px 0 15px">Holdout test dataset: 1,593 records</p>
+            <img src="assets/actual_vs_predicted.png" alt="Actual versus predicted bin fill level scatter plot"
+                style="width:100%;height:auto;display:block;border-radius:10px"
+                onerror="this.style.display='none';document.getElementById('chartMissing').style.display='block'">
+            <p id="chartMissing" class="stat-title" style="display:none">Chart image not found. Check that assets/actual_vs_predicted.png exists.</p>
+            <p class="stat-title" style="margin-top:12px;line-height:1.7">Points closer to the diagonal reference line indicate better agreement between actual and predicted fill levels.</p>
+        </div>
+    </details>
+</section>
+
+<section id="bins" class="page">
+    <div class="section-heading">
+        <div><h2>Waste Bin Monitoring</h2><p>Search and filter the six registered campus bins</p></div>
+        <button class="button secondary" onclick="refreshDashboard()">Refresh</button>
+    </div>
+    <div class="toolbar">
+        <input id="binSearch" type="search" placeholder="Search bin ID or location" oninput="renderBinsTable()">
+        <select id="binStatusFilter" onchange="renderBinsTable()">
+            <option value="all">All statuses</option>
+            <option value="Normal">Normal</option>
+            <option value="Nearly Full">Nearly Full</option>
+            <option value="Full">Full</option>
+        </select>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Bin ID</th><th>Location</th><th>Fill Level</th><th>Status</th><th>Data Source</th></tr></thead>
+            <tbody id="binsTable"></tbody>
+        </table>
+    </div>
+    <p id="binCount" class="connection-indicator"></p>
+</section>
+
+<section id="schedule" class="page">
+    <div class="section-heading">
+        <div><h2>Collection Schedule</h2><p>Sample collection tasks based on six-hour ML predictions</p></div>
+        <button class="button secondary" onclick="renderSchedule()">Refresh Schedule</button>
+    </div>
+
+    <div class="kpi-grid" style="margin-bottom:18px">
+        <div class="kpi-card"><div class="stat-value" id="pendingTasks">0</div><div class="stat-title">Pending</div></div>
+        <div class="kpi-card"><div class="stat-value" id="progressTasks">0</div><div class="stat-title">In Progress</div></div>
+        <div class="kpi-card"><div class="stat-value" id="completedTasks">0</div><div class="stat-title">Completed</div></div>
+    </div>
+
+    <div id="scheduleList" class="bin-list"><div class="empty-state">Demonstration collection schedule</div></div>
+    <p class="connection-indicator">Read-only public demonstration. Task changes are not saved.</p>
+</section>
+
+<section id="history" class="page">
+    <div class="section-heading">
+        <div><h2>Collection History</h2><p>Records of completed physical and simulated bin collections</p></div>
+        <button class="button secondary" onclick="renderCollectionHistory()">Refresh History</button>
+    </div>
+    <div class="kpi-grid" style="margin-bottom:18px">
+        <div class="kpi-card"><div class="stat-value" id="historyTotal">0</div><div class="stat-title">Total collections</div></div>
+        <div class="kpi-card"><div class="stat-value" id="historyPhysical">0</div><div class="stat-title">Physical collections</div></div>
+        <div class="kpi-card"><div class="stat-value" id="historySimulated">0</div><div class="stat-title">Simulated collections</div></div>
+    </div>
+    <div class="toolbar">
+        <select id="historyBinFilter" onchange="renderCollectionHistory()">
+            <option value="all">All bins</option>
+            <option value="BIN001">BIN001</option>
+            <option value="BIN002">BIN002</option>
+            <option value="BIN003">BIN003</option>
+            <option value="BIN004">BIN004</option>
+            <option value="BIN005">BIN005</option>
+            <option value="BIN006">BIN006</option>
+        </select>
+        <select id="historyTypeFilter" onchange="renderCollectionHistory()">
+            <option value="all">All collection types</option>
+            <option value="SIMULATED">Simulated</option>
+            <option value="ESP32_LIVE">Physical ESP32 (sample)</option>
+        </select>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>Collection date</th><th>Bin</th><th>Location</th><th>Type</th><th>Before</th><th>After</th><th>Recorded by</th></tr></thead>
+            <tbody id="collectionHistoryTable"><tr><td colspan="7" class="empty-state">Waiting for collection history...</td></tr></tbody>
+        </table>
+    </div>
+    <p class="connection-indicator">Sample collection history is provided for interface demonstration only. No physical collection is performed.</p>
+</section>
+
+<section id="alerts" class="page">
+    <div class="section-heading">
+        <div><h2>Alerts & Notifications</h2><p>Warnings based on current bin fill levels and ML priority</p></div>
+        <button class="button secondary" onclick="renderAlerts()">Refresh Alerts</button>
+    </div>
+    <div class="kpi-grid" style="margin-bottom:16px">
+        <div class="kpi-card"><div class="stat-value" id="criticalAlertCount">0</div><div class="stat-title">Critical alerts</div></div>
+        <div class="kpi-card"><div class="stat-value" id="warningAlertCount">0</div><div class="stat-title">Current bin warnings</div></div>
+        <div class="kpi-card"><div class="stat-value" id="predictionAlertCount">0</div><div class="stat-title">Prediction warnings</div></div>
+    </div>
+    <div class="toolbar">
+        <select id="alertFilter" onchange="renderAlerts()">
+            <option value="all">All alerts</option>
+            <option value="critical">Critical alerts</option>
+            <option value="current">Current bin alerts</option>
+            <option value="predicted">Prediction warnings</option>
+        </select>
+    </div>
+    <div id="alertsList"></div>
+</section>
+
+<section id="feedback" class="page">
+    <div class="section-heading"><div><h2>Feedback & Bin Issue Reports</h2><p>Submit bin, hardware, collection or website problems for administrator review</p></div></div>
+    <div class="card" style="margin-bottom:20px">
+        <h3>Submit a Report</h3>
+        <form id="feedbackForm" style="margin-top:16px">
+            <div class="form-grid">
+                <div class="form-field"><label for="feedbackCategory">Issue Category</label>
+                    <select id="feedbackCategory" required>
+                        <option value="">Select category</option>
+                        <option>Bin Full / Overflowing</option><option>Hardware / Sensor Problem</option>
+                        <option>Damaged Bin</option><option>Collection Issue</option>
+                        <option>System / Website Problem</option><option>General Feedback</option>
+                    </select>
+                </div>
+                <div class="form-field"><label for="feedbackBin">Affected Bin (if applicable)</label>
+                    <select id="feedbackBin"><option value="">Not applicable</option>
+                        <option>BIN001</option><option>BIN002</option><option>BIN003</option><option>BIN004</option><option>BIN005</option><option>BIN006</option>
+                    </select>
+                </div>
+                <div class="form-field full"><label for="feedbackDescription">Description</label><textarea id="feedbackDescription" required maxlength="1500" placeholder="Describe what happened..."></textarea></div>
+                <div class="form-field full"><label for="feedbackImage">Optional photo evidence</label><input id="feedbackImage" type="file" accept="image/*"><small class="stat-title">Photo uploads are disabled in this public demonstration.</small></div>
+            </div>
+            <button class="button" id="feedbackSubmit" type="submit">Submit Report</button>
+            <p id="feedbackMessage" class="connection-indicator" role="status"></p>
+        </form>
+    </div>
+    <div class="section-heading"><div><h2>Submitted Reports</h2><p>Review reports and update their progress</p></div><button class="button secondary" onclick="renderFeedback()">Refresh</button></div>
+    <div id="feedbackList"><div class="empty-state">Loading feedback reports...</div></div>
+</section>
+
+<section id="profile" class="page">
+    <div class="section-heading">
+        <div><h2>Administrator Profile</h2><p>Public demonstration profile</p></div>
+    </div>
+    <div class="card profile-card">
+        <div class="profile-avatar">👤</div>
+        <h2 id="profileName">Campus Administrator</h2>
+        <p class="stat-title" id="profileEmail">Public demonstration</p>
+        <div class="profile-row" style="margin-top:18px"><span>Authentication</span><b>Not connected in demo mode</b></div>
+        <div class="profile-row"><span>Database</span><b>Sample data only · No cloud connection</b></div>
+        <div class="profile-row"><span>Prediction Model</span><b>Random Forest Regression</b></div>
+        <p class="connection-indicator">Demo mode · Authentication and cloud services are disconnected.</p>
+    </div>
+</section>
+
+</main>
+</div>
+
+<script>
+let bins = [
+    {id:"BIN001",location:"Block A",level:68,source:"ESP32 (sample reading)"},
+    {id:"BIN002",location:"Block B",level:75,source:"Simulated"},
+    {id:"BIN003",location:"Block C",level:95,source:"Simulated"},
+    {id:"BIN004",location:"Block D",level:30,source:"Simulated"},
+    {id:"BIN005",location:"Block E",level:60,source:"Simulated"},
+    {id:"BIN006",location:"Block F",level:85,source:"Simulated"}
+];
+
+let mlPredictions = [];
+let savedTasks = {};
+let collectionHistory = {};
+let feedbackRecords = {};
+let persistentAlerts = {};
+let persistentAlertsLoaded = false;
+let firebasePush = null;
+let storageUploadBytes = null;
+let storageGetDownloadURL = null;
+let firebaseStorage = null;
+let firebaseStorageRef = null;
+const reopeningTaskIds = new Set();
+let currentAdmin = null;
+
+window.setCurrentAdmin = function(user) {
+    currentAdmin = user;
+};
+
+let firebaseDatabase = null;
+let firebaseRef = null;
+let firebaseUpdate = null;
+let firebaseSignOut = null;
+let latestDataTime = null;
+
+function getStatus(level) {
+    if (level >= 90) return "Full";
+    if (level >= 70) return "Nearly Full";
+    return "Normal";
+}
+
+function getColor(level) {
+    if (level >= 90) return "red";
+    if (level >= 70) return "orange";
+    return "green";
+}
+
+function safeNumber(value) {
+    const number = Number(value);
+    return Number.isFinite(number) ? Math.max(0, Math.min(100, number)) : 0;
+}
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&":"&amp;",
+        "<":"&lt;",
+        ">":"&gt;",
+        '"':"&quot;",
+        "'":"&#39;"
+    }[char]));
+}
+
+function showPage(page, element) {
+    const target = document.getElementById(page);
+    if (!target) return;
+
+    document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+    target.classList.add("active");
+
+    document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+
+    if (element) {
+        element.classList.add("active");
+    } else {
+        document.querySelectorAll(".nav-item").forEach(n => {
+            if ((n.getAttribute("onclick") || "").includes(`'${page}'`)) {
+                n.classList.add("active");
+            }
+        });
+    }
+
+    const titles = {
+        dashboard:["Dashboard","Campus waste collection overview"],
+        bins:["Waste Bins","Monitor all registered campus bins"],
+        schedule:["Collection Schedule","ML-generated collection tasks"],
+        history:["Collection History","Completed physical and simulated collections"],
+        alerts:["Alerts","Bin notifications and warnings"],
+        feedback:["Feedback & Reports","Submit and manage bin issue reports"],
+        profile:["Profile","Manage your administrator session"]
+    };
+
+    document.getElementById("pageTitle").textContent = titles[page][0];
+    document.getElementById("pageSubtitle").textContent = titles[page][1];
+}
+
+function refreshDashboard() {
+    renderDashboard();
+    renderBinsTable();
+    renderSchedule();
+    renderCollectionHistory();
+    renderAlerts();
+}
+
+function renderDashboard() {
+    const full = bins.filter(b => b.level >= 90).length;
+    const nearly = bins.filter(b => b.level >= 70 && b.level < 90).length;
+    const normal = bins.filter(b => b.level < 70).length;
+
+    document.getElementById("totalBins").textContent = bins.length;
+    document.getElementById("normalBins").textContent = normal;
+    document.getElementById("fullBins").textContent = full;
+    document.getElementById("attentionBins").textContent = nearly;
+
+    const sorted = [...bins].sort((a,b) => b.level-a.level);
+
+    document.getElementById("dashboardBins").innerHTML = sorted.map(bin => `
+        <div class="progress-row">
+            <div class="progress-info">
+                <span><b>${escapeHTML(bin.id)}</b> · ${escapeHTML(bin.location)}</span>
+                <b>${bin.level.toFixed(1)}%</b>
+            </div>
+            <div class="bar"><div class="fill ${getColor(bin.level)}" style="width:${bin.level}%"></div></div>
+            <div class="status ${getColor(bin.level)}">${getStatus(bin.level)}</div>
+        </div>
+    `).join("") || '<div class="empty-state">No bin data available.</div>';
+
+    const urgent = [...mlPredictions]
+        .filter(p => String(p.priority || "LOW").toUpperCase() !== "LOW")
+        .sort((a,b) => priorityRank(a.priority)-priorityRank(b.priority));
+
+    document.getElementById("priorityList").innerHTML = urgent.slice(0,5).map(p => `
+        <div class="progress-row">
+            <div class="progress-info">
+                <b>${escapeHTML(p.binId)}</b>
+                <span class="priority-badge ${priorityClass(p.priority)}">${escapeHTML(String(p.priority).toUpperCase())}</span>
+            </div>
+            <div class="stat-title">${escapeHTML(p.recommendation || "Collection attention required")}</div>
+        </div>
+    `).join("") || '<div class="empty-state">No bins currently require ML collection attention.</div>';
+
+    const latest = [...mlPredictions]
+        .sort((a,b) => String(a.binId).localeCompare(String(b.binId)));
+
+    document.getElementById("dashboardPredictions").innerHTML = latest.map(p => {
+        const currentBin = bins.find(bin => bin.id === p.binId);
+        const actualCurrentFill = currentBin
+            ? safeNumber(currentBin.level)
+            : safeNumber(p.currentFill);
+
+        return `
+            <div class="card bin-card">
+                <div>
+                    <b>${escapeHTML(p.binId)}</b>
+                    <div class="bin-location">Current ${actualCurrentFill.toFixed(1)}% · Predicted in 6h ${safeNumber(p.predictedFill6h).toFixed(1)}%</div>
+                    <div class="prediction-recommendation">${escapeHTML(p.recommendation || "No recommendation available")}</div>
+                </div>
+                <span class="priority-badge ${priorityClass(p.priority)}">${escapeHTML(String(p.priority||"LOW").toUpperCase())}</span>
+            </div>
+        `;
+    }).join("") || '<div class="empty-state">ML predictions have not been received yet.</div>';
+
+    document.getElementById("lastDataUpdate").textContent = latestDataTime
+        ? `Demo data loaded: ${latestDataTime.toLocaleString()}`
+        : "Demonstration data · Offline preview";
+
+    const predictionTimes = mlPredictions
+        .map(p => Number(p.predictionTimestamp))
+        .filter(value => Number.isFinite(value) && value > 0);
+    const latestPredictionTime = predictionTimes.length
+        ? new Date(Math.max(...predictionTimes))
+        : null;
+    const predictionUpdateElement = document.getElementById("lastPredictionUpdate");
+    if (predictionUpdateElement) {
+        predictionUpdateElement.textContent = latestPredictionTime && !Number.isNaN(latestPredictionTime.getTime())
+            ? `Sample prediction generated: ${latestPredictionTime.toLocaleString()}`
+            : "Prediction timestamp: not available";
+    }
+}
+
+function renderBinsTable() {
+    const search = (document.getElementById("binSearch")?.value || "").trim().toLowerCase();
+    const status = document.getElementById("binStatusFilter")?.value || "all";
+
+    const filtered = bins.filter(bin => {
+        const matchesSearch = bin.id.toLowerCase().includes(search) ||
+            bin.location.toLowerCase().includes(search);
+
+        return matchesSearch && (status === "all" || getStatus(bin.level) === status);
+    });
+
+    document.getElementById("binsTable").innerHTML = filtered.map(bin => `
+        <tr>
+            <td><b>${escapeHTML(bin.id)}</b></td>
+            <td>${escapeHTML(bin.location)}</td>
+            <td>${bin.level.toFixed(1)}%</td>
+            <td><span class="badge ${getColor(bin.level)}-bg">${getStatus(bin.level)}</span></td>
+            <td>${escapeHTML(bin.source)}</td>
+        </tr>
+    `).join("") || '<tr><td colspan="5" style="text-align:center;color:#75827a">No matching bins found.</td></tr>';
+
+    document.getElementById("binCount").textContent =
+        `Showing ${filtered.length} of ${bins.length} bins`;
+}
+
+function priorityRank(priority) {
+    return ({CRITICAL:0,HIGH:1,MEDIUM:2,LOW:3})[String(priority||"LOW").toUpperCase()] ?? 4;
+}
+
+function priorityClass(priority) {
+    return ({
+        CRITICAL:"priority-critical",
+        HIGH:"priority-high",
+        MEDIUM:"priority-medium",
+        LOW:"priority-low"
+    })[String(priority||"LOW").toUpperCase()] || "priority-low";
+}
+
+function renderSchedule() {
+    // Show every configured bin, not only bins with MEDIUM/HIGH/CRITICAL
+    // predictions or an existing collection_tasks record.
+    const predictionMap = new Map(mlPredictions.map(p => [p.binId, p]));
+
+    const tasks = bins.map(bin => {
+        const prediction = predictionMap.get(bin.id) || {};
+        const saved = savedTasks[bin.id] || {};
+
+        // Prefer the latest bin reading for the displayed current fill.
+        // Keep the saved task's original currentFill as the pre-collection audit value.
+        return {
+            ...prediction,
+            ...saved,
+            binId: bin.id,
+            currentFill: safeNumber(bin.level),
+            predictedFill6h: safeNumber(prediction.predictedFill6h ?? saved.predictedFill6h),
+            priority: String(prediction.priority || saved.priority || "LOW").toUpperCase(),
+            recommendation: prediction.recommendation || saved.recommendation || "NO URGENT COLLECTION",
+            collectionWindow: prediction.collectionWindow || saved.collectionWindow || "Not required yet",
+            status: saved.status || prediction.collectionStatus || "Pending"
+        };
+    }).sort((a,b) => priorityRank(a.priority)-priorityRank(b.priority));
+
+    const count = status => tasks.filter(
+        t => (t.status || "Pending") === status
+    ).length;
+
+    document.getElementById("pendingTasks").textContent = count("Pending");
+    document.getElementById("progressTasks").textContent = count("In Progress");
+    document.getElementById("completedTasks").textContent = count("Completed");
+
+    document.getElementById("scheduleList").innerHTML = tasks.map(task => {
+        const status = task.status || "Pending";
+        const statusClass = status.toLowerCase().replace(" ","-");
+        const location = bins.find(b => b.id === task.binId)?.location || "Campus location";
+        const isPhysicalBin = task.binId === "BIN001";
+        const isCompleted = status === "Completed";
+
+        return `
+            <div class="card">
+                <div class="bin-card">
+                    <div>
+                        <b>${escapeHTML(task.binId)}</b>
+                        <div class="bin-location">${escapeHTML(location)}</div>
+                        <div class="stat-title">
+                            Current: ${safeNumber(task.currentFill).toFixed(1)}%
+                            · Predicted (6h): ${safeNumber(task.predictedFill6h).toFixed(1)}%
+                        </div>
+                        <div class="prediction-recommendation">
+                            ${escapeHTML(task.recommendation)}
+                        </div>
+                        <div class="prediction-window">
+                            Suggested window: ${escapeHTML(task.collectionWindow)}
+                        </div>
+                        ${isPhysicalBin ? '<div class="prediction-window">Physical ESP32 (sample) bin — collection must be confirmed by a new sensor reading.</div>' : ''}
+                    </div>
+                    <span class="priority-badge ${priorityClass(task.priority)}">
+                        ${escapeHTML(task.priority)}
+                    </span>
+                </div>
+
+                <div class="task-actions">
+                    <span class="task-status ${statusClass}">${escapeHTML(status)}</span>
+                    <label for="task-${escapeHTML(task.binId)}" class="stat-title">Update status:</label>
+                    <select id="task-${escapeHTML(task.binId)}"
+                        onchange="updateTaskStatus('${escapeHTML(task.binId)}',this.value)"
+                        ${isCompleted ? "disabled" : ""}>
+                        <option value="Pending" ${status === "Pending" ? "selected" : ""}>Pending</option>
+                        <option value="In Progress" ${status === "In Progress" ? "selected" : ""}>In Progress</option>
+                        <option value="Completed" ${status === "Completed" ? "selected" : ""}>Completed</option>
+                    </select>
+                </div>
+            </div>
+        `;
+    }).join("") || `
+        <div class="empty-state">
+            No bin records are available. Check the Firebase bins node.
+        </div>
+    `;
+}
+
+async function updateTaskStatus(binId, status) {
+    if (!currentAdmin || !firebaseDatabase || !firebaseRef || !firebaseUpdate) {
+        alert("You must be logged in to update collection tasks.");
+        renderSchedule();
+        return;
+    }
+
+    if (!["Pending", "In Progress", "Completed"].includes(status)) return;
+
+    const prediction = mlPredictions.find(p => p.binId === binId) || {};
+    const previous = savedTasks[binId] || {};
+    const bin = bins.find(b => b.id === binId);
+    if (!bin) {
+        alert("The selected bin could not be found.");
+        renderSchedule();
+        return;
+    }
+
+    // BIN001 is a physical ESP32 bin. Do not reset it in software.
+    // BIN002-BIN006 are simulated and may be reset to 10% after collection.
+    const isSimulatedBin = binId !== "BIN001";
+    const shouldSimulateEmptying = status === "Completed" && isSimulatedBin;
+    const now = Date.now();
+    const preCollectionFill = safeNumber(bin.level);
+    const eventId = `COLL_${binId}_${now}`;
+
+    const taskData = {
+        binId,
+        status,
+        priority: String(prediction.priority || previous.priority || "LOW").toUpperCase(),
+        currentFill: preCollectionFill,
+        predictedFill6h: safeNumber(prediction.predictedFill6h ?? previous.predictedFill6h),
+        recommendation: prediction.recommendation || previous.recommendation || "Collection required",
+        collectionWindow: prediction.collectionWindow || previous.collectionWindow || "As soon as possible",
+        simulationApplied: shouldSimulateEmptying
+            ? true
+            : (previous.simulationApplied || false),
+        simulatedFillLevel: shouldSimulateEmptying
+            ? 10
+            : (previous.simulatedFillLevel ?? null),
+        collectionCompletedAt: status === "Completed" ? now : (previous.collectionCompletedAt || null),
+        updatedAt: now,
+        updatedBy: currentAdmin.uid
+    };
+
+    // Use one multi-location update so the related records are saved together.
+    const updates = {
+        [`collection_tasks/${binId}`]: taskData
+    };
+
+    if (status === "Completed") {
+        updates[`collection_history/${eventId}`] = {
+            eventId,
+            binId,
+            location: bin.location,
+            dataSource: isSimulatedBin ? "SIMULATED" : "ESP32_LIVE",
+            fillLevelBeforeCollection: preCollectionFill,
+            fillLevelAfterCollection: shouldSimulateEmptying ? 10 : null,
+            simulated: shouldSimulateEmptying,
+            completedAt: now,
+            completedBy: currentAdmin.uid
+        };
+    }
+
+    if (shouldSimulateEmptying) {
+        updates[`bins/${binId}/fillLevel`] = 10;
+        updates[`bins/${binId}/status`] = "NORMAL";
+        updates[`bins/${binId}/lastCollectionAt`] = now;
+        updates[`bins/${binId}/lastCollectionFillBefore`] = preCollectionFill;
+        updates[`bins/${binId}/dataSource`] = "SIMULATED";
+
+        // Keep the prior prediction for audit, but mark it stale after emptying.
+        updates[`ml_predictions/${binId}/currentFill`] = 10;
+        updates[`ml_predictions/${binId}/currentStatus`] = "NORMAL";
+        updates[`ml_predictions/${binId}/collectionStatus`] = "Completed";
+        updates[`ml_predictions/${binId}/simulationApplied`] = true;
+        updates[`ml_predictions/${binId}/predictionStatus`] = "STALE_AFTER_COLLECTION";
+        updates[`ml_predictions/${binId}/previousFill`] = 10;
+    } else if (status === "Completed" && binId === "BIN001") {
+        // A physical bin must be confirmed empty by the next ESP32 reading.
+        updates[`ml_predictions/${binId}/collectionStatus`] = "Completed";
+        updates[`ml_predictions/${binId}/predictionStatus`] = "AWAITING_SENSOR_CONFIRMATION";
+    }
+
+    try {
+        await firebaseUpdate(firebaseRef(firebaseDatabase), updates);
+        savedTasks[binId] = {...previous, ...taskData};
+
+        if (shouldSimulateEmptying) {
+            bin.level = 10;
+            bin.source = "SIMULATED";
+            const currentPrediction = mlPredictions.find(p => p.binId === binId);
+            if (currentPrediction) {
+                currentPrediction.currentFill = 10;
+                currentPrediction.currentStatus = "NORMAL";
+                currentPrediction.collectionStatus = "Completed";
+                currentPrediction.simulationApplied = true;
+                currentPrediction.predictionStatus = "STALE_AFTER_COLLECTION";
+            }
+        }
+
+        refreshDashboard();
+    } catch (error) {
+        console.error("Unable to save collection task status:", error);
+        alert("Could not save collection updates to Firebase: " + error.message);
+        renderSchedule();
+    }
+}
+
+function renderCollectionHistory() {
+    const records = Object.entries(collectionHistory || {}).map(([key, item]) => ({
+        ...item,
+        eventId: item?.eventId || key,
+        completedAt: Number(item?.completedAt || item?.timestamp || 0)
+    })).filter(item => item.binId && item.completedAt > 0)
+      .sort((a, b) => b.completedAt - a.completedAt);
+
+    const binFilter = document.getElementById("historyBinFilter")?.value || "all";
+    const typeFilter = document.getElementById("historyTypeFilter")?.value || "all";
+
+    document.getElementById("historyTotal").textContent = records.length;
+    document.getElementById("historyPhysical").textContent = records.filter(r =>
+        r.dataSource === "ESP32_LIVE" || r.simulated === false
+    ).length;
+    document.getElementById("historySimulated").textContent = records.filter(r =>
+        r.dataSource === "SIMULATED" || r.simulated === true
+    ).length;
+
+    const filtered = records.filter(record => {
+        const type = record.dataSource || (record.simulated ? "SIMULATED" : "ESP32_LIVE");
+        return (binFilter === "all" || record.binId === binFilter) &&
+               (typeFilter === "all" || type === typeFilter);
+    });
+
+    const tbody = document.getElementById("collectionHistoryTable");
+    if (!tbody) return;
+    tbody.innerHTML = filtered.map(record => {
+        const bin = bins.find(item => item.id === record.binId);
+        const location = record.location || bin?.location || "Unknown";
+        const isSimulated = record.dataSource === "SIMULATED" || record.simulated === true;
+        const typeLabel = isSimulated ? "Simulated" : "Physical ESP32 (sample)";
+        const hasBefore = record.fillLevelBeforeCollection !== null && record.fillLevelBeforeCollection !== undefined && Number.isFinite(Number(record.fillLevelBeforeCollection));
+        const hasAfter = record.fillLevelAfterCollection !== null && record.fillLevelAfterCollection !== undefined && Number.isFinite(Number(record.fillLevelAfterCollection));
+        const before = hasBefore ? `${safeNumber(record.fillLevelBeforeCollection).toFixed(1)}%` : "—";
+        const after = hasAfter
+            ? `${safeNumber(record.fillLevelAfterCollection).toFixed(1)}%`
+            : (isSimulated ? "10.0%" : "Awaiting sensor");
+        const recordedBy = record.completedBy ? String(record.completedBy).slice(0, 10) + "…" : "—";
+        return `<tr>
+            <td>${escapeHTML(new Date(record.completedAt).toLocaleString())}</td>
+            <td><b>${escapeHTML(record.binId)}</b></td>
+            <td>${escapeHTML(location)}</td>
+            <td>${escapeHTML(typeLabel)}</td>
+            <td>${before}</td>
+            <td>${after}</td>
+            <td title="${escapeHTML(record.completedBy || "")}">${escapeHTML(recordedBy)}</td>
+        </tr>`;
+    }).join("") || `<tr><td colspan="7" class="empty-state">No collection history records match this filter yet.</td></tr>`;
+}
+
+window.updateCollectionHistoryFromFirebase = function(history) {
+    collectionHistory = history && typeof history === "object" ? history : {};
+    renderCollectionHistory();
+};
+
+function buildCurrentAlerts() {
+    const alerts = [];
+
+    // Keep one highest-priority alert category per bin to avoid duplicate alerts.
+    bins.forEach(bin => {
+        const level = safeNumber(bin.level);
+        const prediction = mlPredictions.find(item => item.binId === bin.id);
+        const predicted = prediction ? safeNumber(prediction.predictedFill6h) : null;
+
+        if (level >= 90) {
+            alerts.push({
+                binId:bin.id, location:bin.location, type:"current",
+                severity:"CRITICAL", value:level,
+                title:"Full bin detected",
+                recommendation:"Current fill level has reached 90% or above. Arrange collection immediately."
+            });
+            return;
+        }
+
+        if (level >= 70) {
+            alerts.push({
+                binId:bin.id, location:bin.location, type:"current",
+                severity:"WARNING", value:level,
+                title:"Nearly full bin",
+                recommendation:"Current fill level is between 70% and 89%. Plan a collection."
+            });
+            return;
+        }
+
+        if (predicted !== null && predicted >= 90) {
+            alerts.push({
+                binId:bin.id, location:bin.location, type:"predicted",
+                severity:"CRITICAL", value:predicted,
+                title:"Predicted to reach full level",
+                recommendation:`The model forecasts ${predicted.toFixed(1)}% fill within 6 hours. Prioritize collection planning.`
+            });
+        } else if (predicted !== null && predicted >= 70) {
+            alerts.push({
+                binId:bin.id, location:bin.location, type:"predicted",
+                severity:"WARNING", value:predicted,
+                title:"Predicted to reach nearly full level",
+                recommendation:`The model forecasts ${predicted.toFixed(1)}% fill within 6 hours. Review the bin within the next 6 hours.`
+            });
+        } else if (prediction && ["CRITICAL", "HIGH"].includes(String(prediction.priority || "").toUpperCase())) {
+            alerts.push({
+                binId:bin.id, location:bin.location, type:"predicted",
+                severity:String(prediction.priority).toUpperCase(), value:predicted ?? level,
+                title:"Machine-learning collection priority",
+                recommendation:prediction.recommendation || "The prediction model recommends collection attention."
+            });
+        }
+    });
+
+    return alerts;
+}
+
+function alertRecordId(alert) {
+    return `${alert.binId}_${alert.type}_${alert.severity}`.replace(/[^A-Za-z0-9_-]/g, "_");
+}
+
+async function syncPersistentAlerts(currentAlerts) {
+    if (!firebaseDatabase || !firebaseRef || !firebaseUpdate || !currentAdmin) return;
+
+    const now = Date.now();
+    const updates = {};
+    const currentById = new Map(currentAlerts.map(alert => [alertRecordId(alert), alert]));
+
+    // Create or refresh alerts that are currently active. Existing acknowledgement is preserved.
+    currentById.forEach((alert, id) => {
+        const existing = persistentAlerts[id];
+        const wasCleared = existing && existing.status === "CLEARED";
+        const record = {
+            ...(existing || {}),
+            ...alert,
+            alertId:id,
+            status:wasCleared ? "ACTIVE" : (existing?.status || "ACTIVE"),
+            active:true,
+            createdAt:wasCleared ? now : (existing?.createdAt || now),
+            updatedAt:now,
+            clearedAt:null
+        };
+        if (existing?.status === "ACKNOWLEDGED" && !wasCleared) record.status = "ACKNOWLEDGED";
+        const changedFields = ["binId", "location", "type", "severity", "value", "title", "recommendation", "status", "active", "createdAt", "clearedAt"];
+        if (!existing || changedFields.some(field => existing[field] !== record[field])) {
+            updates[id] = record;
+        }
+    });
+
+    // Keep old records for the alert history, but mark alerts no longer triggered as cleared.
+    Object.entries(persistentAlerts).forEach(([id, existing]) => {
+        if (!currentById.has(id) && existing && existing.status !== "CLEARED") {
+            updates[id] = {
+                ...existing,
+                status:"CLEARED",
+                active:false,
+                clearedAt:now,
+                updatedAt:now
+            };
+        }
+    });
+
+    if (Object.keys(updates).length) {
+        try {
+            await firebaseUpdate(firebaseRef(firebaseDatabase, "alerts"), updates);
+        } catch (error) {
+            console.error("Unable to save alerts to Firebase:", error);
+        }
+    }
+}
+
+window.acknowledgeAlert = async function(alertId) {
+    if (!currentAdmin || !firebaseDatabase || !firebaseRef || !firebaseUpdate) {
+        alert("Please sign in before updating an alert.");
+        return;
+    }
+    try {
+        await firebaseUpdate(firebaseRef(firebaseDatabase, `alerts/${alertId}`), {
+            status:"ACKNOWLEDGED",
+            acknowledged:true,
+            acknowledgedAt:Date.now(),
+            acknowledgedBy:currentAdmin.email || currentAdmin.uid,
+            updatedAt:Date.now()
+        });
+    } catch (error) {
+        console.error("Unable to acknowledge alert:", error);
+        alert("Unable to update this alert: " + error.message);
+    }
+};
+
+function renderAlerts() {
+    const filter = document.getElementById("alertFilter")?.value || "all";
+    const currentAlerts = buildCurrentAlerts();
+    syncPersistentAlerts(currentAlerts);
+
+    const criticalCount = currentAlerts.filter(item => item.severity === "CRITICAL").length;
+    const currentCount = currentAlerts.filter(item => item.type === "current" && item.severity === "WARNING").length;
+    const predictionCount = currentAlerts.filter(item => item.type === "predicted" && item.severity !== "CRITICAL").length;
+    const criticalEl = document.getElementById("criticalAlertCount");
+    const warningEl = document.getElementById("warningAlertCount");
+    const predictionEl = document.getElementById("predictionAlertCount");
+    if (criticalEl) criticalEl.textContent = criticalCount;
+    if (warningEl) warningEl.textContent = currentCount;
+    if (predictionEl) predictionEl.textContent = predictionCount;
+
+    // Before the first Firebase alert snapshot arrives, show alerts calculated from live data.
+    const records = persistentAlertsLoaded
+        ? Object.values(persistentAlerts || {})
+        : currentAlerts.map(alert => ({ ...alert, status:"ACTIVE", active:true, alertId:alertRecordId(alert) }));
+
+    const filtered = records.filter(item => {
+        if (filter === "critical") return item.severity === "CRITICAL";
+        if (filter === "current") return item.type === "current";
+        if (filter === "predicted") return item.type === "predicted";
+        return true;
+    }).sort((a,b) => {
+        const statusRank = item => item.status === "ACTIVE" ? 0 : item.status === "ACKNOWLEDGED" ? 1 : 2;
+        return statusRank(a) - statusRank(b) || priorityRank(a.severity) - priorityRank(b.severity);
+    });
+
+    const list = document.getElementById("alertsList");
+    if (!list) return;
+    list.innerHTML = filtered.map(item => {
+        const status = item.status || "ACTIVE";
+        const statusLabel = status === "CLEARED" ? "CLEARED" : status === "ACKNOWLEDGED" ? "ACKNOWLEDGED" : "ACTIVE";
+        const canAcknowledge = status === "ACTIVE";
+        return `
+            <div class="card alert ${item.severity === "CRITICAL" ? "critical" : ""}" style="margin-bottom:12px;opacity:${status === "CLEARED" ? "0.68" : "1"}">
+                <b>${item.severity === "CRITICAL" ? "🚨" : "⚠️"} ${escapeHTML(item.title)} · ${escapeHTML(item.binId)}</b>
+                <p class="stat-title">${escapeHTML(item.location)} · ${item.type === "current" ? "Current fill" : "Predicted fill in 6h"}: ${safeNumber(item.value).toFixed(1)}%</p>
+                <p style="font-size:13px;margin-top:9px">${escapeHTML(item.recommendation)}</p>
+                <span class="badge ${item.severity === "CRITICAL" ? "red-bg" : "orange-bg"}">${item.type === "current" ? "CURRENT CONDITION" : "ML FORECAST"}</span>
+                <span class="badge">${statusLabel}</span>
+                ${canAcknowledge ? `<button class="button secondary" style="margin-top:12px" onclick="acknowledgeAlert('${escapeHTML(item.alertId || alertRecordId(item))}')">Acknowledge</button>` : ""}
+                ${item.clearedAt ? `<p class="stat-title" style="margin-top:8px">Cleared: ${escapeHTML(new Date(item.clearedAt).toLocaleString())}</p>` : ""}
+            </div>`;
+    }).join("") || '<div class="empty-state">No alerts match this filter.</div>';
+}
+
+// Receive live bin data from Firebase.
+
+window.updateBinsFromFirebase = function(firebaseBins) {
+    if (!firebaseBins || typeof firebaseBins !== "object") return;
+
+    // /bins is the single source of truth for all actual current fill levels.
+    bins = Object.entries(firebaseBins).map(([id, bin]) => ({
+        id,
+        location: String(bin.location || "Unknown"),
+        level: safeNumber(
+            bin.filllevel ?? bin.fillLevel ?? bin.fill_level ?? 0
+        ),
+        source: String(
+            bin.dataSource || (id === "BIN001" ? "ESP32_LIVE" : "SIMULATED")
+        ),
+        timestamp: safeNumber(bin.timestamp ?? bin.lastSeen ?? 0),
+        lastCollectionAt: safeNumber(bin.lastCollectionAt ?? 0)
+    }));
+
+    latestDataTime = new Date();
+    refreshDashboard();
+    renderAlerts();
+
+    // If a previously completed bin has refilled, start a new task cycle.
+    reopenRefilledCollectionTasks();
+};
+
+
+// Reopen completed collection tasks only after a real refill is observed.
+async function reopenRefilledCollectionTasks() {
+    if (!currentAdmin || !firebaseDatabase || !firebaseRef || !firebaseUpdate) {
+        return;
+    }
+
+    for (const bin of bins) {
+        const task = savedTasks[bin.id];
+
+        if (!task || task.status !== "Completed") continue;
+        if (safeNumber(bin.level) < 70) continue;
+        if (reopeningTaskIds.has(bin.id)) continue;
+
+        const completedAt = safeNumber(task.collectionCompletedAt);
+        const sensorTimestamp = safeNumber(bin.timestamp);
+
+        // BIN001 is physical: only a new ESP32 reading after completion
+        // can confirm that it has refilled. Never software-empty this bin.
+        if (bin.id === "BIN001") {
+            if (!completedAt || !sensorTimestamp || sensorTimestamp <= completedAt) {
+                continue;
+            }
+        }
+
+        reopeningTaskIds.add(bin.id);
+
+        const now = Date.now();
+        const updates = {
+            [`collection_tasks/${bin.id}/status`]: "Pending",
+            [`collection_tasks/${bin.id}/simulationApplied`]: false,
+            [`collection_tasks/${bin.id}/simulatedFillLevel`]: null,
+            [`collection_tasks/${bin.id}/lastCompletedAt`]: task.collectionCompletedAt || null,
+            [`collection_tasks/${bin.id}/newCycleStartedAt`]: now,
+            [`collection_tasks/${bin.id}/updatedAt`]: now,
+            [`collection_tasks/${bin.id}/reopenedReason`]: "BIN_REFILLED_TO_COLLECTION_THRESHOLD",
+            [`ml_predictions/${bin.id}/collectionStatus`]: "Pending",
+            [`ml_predictions/${bin.id}/simulationApplied`]: false,
+            [`ml_predictions/${bin.id}/predictionStatus`]: "REFILLED_NEEDS_FRESH_PREDICTION"
+        };
+
+        try {
+            await firebaseUpdate(firebaseRef(firebaseDatabase), updates);
+
+            savedTasks[bin.id] = {
+                ...task,
+                status: "Pending",
+                simulationApplied: false,
+                simulatedFillLevel: null,
+                lastCompletedAt: task.collectionCompletedAt || null,
+                newCycleStartedAt: now,
+                updatedAt: now,
+                reopenedReason: "BIN_REFILLED_TO_COLLECTION_THRESHOLD"
+            };
+
+            console.info(
+                `${bin.id} refilled to ${bin.level.toFixed(1)}%. ` +
+                "A new Pending collection cycle has been opened."
+            );
+
+            refreshDashboard();
+        } catch (error) {
+            console.error(`Could not reopen collection task for ${bin.id}:`, error);
+        } finally {
+            reopeningTaskIds.delete(bin.id);
+        }
+    }
+}
+
+
+// Receive ML predictions from Firebase.
+window.updatePredictionsFromFirebase = function(predictions) {
+    if (!predictions || typeof predictions !== "object") return;
+
+    mlPredictions = Object.values(predictions)
+        .filter(p => p && p.binId)
+        .map(p => ({
+            ...p,
+            currentFill:safeNumber(p.currentFill),
+            predictedFill6h:safeNumber(p.predictedFill6h),
+            priority:String(p.priority || "LOW").toUpperCase()
+        }))
+        .sort((a,b) => priorityRank(a.priority)-priorityRank(b.priority));
+
+    latestDataTime = new Date();
+
+    renderDashboard();
+    renderSchedule();
+    renderAlerts();
+};
+
+// Receive saved collection task statuses from Firebase.
+
+window.updateTasksFromFirebase = function(tasks) {
+    // Collection task records control task status only.
+    // They never overwrite current fill levels from /bins.
+    savedTasks = tasks && typeof tasks === "object" ? tasks : {};
+
+    refreshDashboard();
+    reopenRefilledCollectionTasks();
+};
+
+
+// Feedback reporting and administrator review.
+function renderFeedback() {
+    const container = document.getElementById("feedbackList");
+    if (!container) return;
+    const records = Object.entries(feedbackRecords || {}).map(([id, item]) => ({...item, id}))
+        .sort((a,b) => Number(b.timestamp || 0) - Number(a.timestamp || 0));
+    if (!records.length) { container.innerHTML = '<div class="empty-state">No feedback reports have been submitted yet.</div>'; return; }
+    container.innerHTML = records.map(item => `
+        <div class="feedback-item">
+            <div class="bin-card"><div><b>${escapeHTML(item.category || "Feedback")}</b>
+                <div class="feedback-meta">${escapeHTML(item.binId || "No bin selected")} · ${escapeHTML(item.userName || item.userId || "User")} · ${item.timestamp ? escapeHTML(new Date(Number(item.timestamp)).toLocaleString()) : "Time unavailable"}</div></div>
+                <span class="task-status">${escapeHTML(item.status || "Pending")}</span></div>
+            <p>${escapeHTML(item.description || item.message || "No description")}</p>
+            ${item.imageUrl ? `<a href="${escapeHTML(item.imageUrl)}" target="_blank" rel="noopener">View attached image</a>` : ""}
+            ${item.adminResponse ? `<div class="feedback-meta"><b>Administrator response:</b> ${escapeHTML(item.adminResponse)}</div>` : ""}
+            <div class="feedback-actions"><label class="stat-title" for="feedback-status-${escapeHTML(item.id)}">Status:</label>
+                <select id="feedback-status-${escapeHTML(item.id)}" onchange="updateFeedbackStatus('${escapeHTML(item.id)}',this.value)">
+                    <option ${item.status === "Pending" ? "selected" : ""}>Pending</option>
+                    <option ${item.status === "In Progress" ? "selected" : ""}>In Progress</option>
+                    <option ${item.status === "Resolved" ? "selected" : ""}>Resolved</option>
+                </select>
+                <button class="button secondary" onclick="replyToFeedback('${escapeHTML(item.id)}')">Add response</button>
+            </div>
+        </div>`).join("");
+}
+
+async function updateFeedbackStatus(id, status) {
+    if (!firebaseDatabase || !currentAdmin) return alert("Please sign in first.");
+    try { await firebaseUpdate(firebaseRef(firebaseDatabase, `feedback/${id}`), {status, reviewedAt:Date.now(), reviewedBy:currentAdmin.uid}); }
+    catch (error) { alert("Could not update report: " + error.message); }
+}
+
+async function replyToFeedback(id) {
+    if (!firebaseDatabase || !currentAdmin) return;
+    const response = prompt("Enter an administrator response:");
+    if (response === null) return;
+    try { await firebaseUpdate(firebaseRef(firebaseDatabase, `feedback/${id}`), {adminResponse:response.trim(), responseAt:Date.now(), respondedBy:currentAdmin.uid}); }
+    catch (error) { alert("Could not save response: " + error.message); }
+}
+
+async function submitFeedback(event) {
+    event.preventDefault();
+    if (!currentAdmin || !firebaseDatabase || !firebasePush) return alert("Please sign in before submitting a report.");
+    const category = document.getElementById("feedbackCategory").value;
+    const binId = document.getElementById("feedbackBin").value;
+    const description = document.getElementById("feedbackDescription").value.trim();
+    const file = document.getElementById("feedbackImage").files[0];
+    const message = document.getElementById("feedbackMessage");
+    const button = document.getElementById("feedbackSubmit");
+    if (!category || !description) return;
+    button.disabled = true; message.textContent = "Submitting report...";
+    try {
+        let imageUrl = "";
+        if (file) {
+            if (!firebaseStorage || !storageUploadBytes || !storageGetDownloadURL) throw new Error("Firebase Storage is not configured. Submit without a photo or configure Storage first.");
+            if (!file.type.startsWith("image/") || file.size > 5 * 1024 * 1024) throw new Error("Please select an image smaller than 5 MB.");
+            const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+            const imageRef = firebaseStorageRef(firebaseStorage, `feedback_images/${currentAdmin.uid}/${Date.now()}_${safeName}`);
+            await storageUploadBytes(imageRef, file);
+            imageUrl = await storageGetDownloadURL(imageRef);
+        }
+        const record = {userId:currentAdmin.uid, userName:currentAdmin.email || "Authenticated user", category, binId, description, priority:category === "Bin Full / Overflowing" ? "High" : "Medium", status:"Pending", adminResponse:"", imageUrl, timestamp:Date.now()};
+        await firebasePush(firebaseRef(firebaseDatabase, "feedback"), record);
+        document.getElementById("feedbackForm").reset();
+        message.textContent = "Your report has been submitted successfully.";
+    } catch (error) { console.error("Feedback submission failed:", error); message.textContent = "Unable to submit report: " + error.message; }
+    finally { button.disabled = false; }
+}
+
+document.getElementById("feedbackForm")?.addEventListener("submit", submitFeedback);
+
+// Make functions available to HTML buttons.
+window.updateTaskStatus = updateTaskStatus;
+window.renderSchedule = renderSchedule;
+window.renderCollectionHistory = renderCollectionHistory;
+window.renderAlerts = renderAlerts;
+window.renderFeedback = renderFeedback;
+window.updateFeedbackStatus = updateFeedbackStatus;
+window.replyToFeedback = replyToFeedback;
+window.renderBinsTable = renderBinsTable;
+window.refreshDashboard = refreshDashboard;
+window.showPage = showPage;
+
+// Logout function.
+window.logoutUser = async function() {
+    if (!firebaseSignOut || !currentAdmin) {
+        alert("No active administrator session was found.");
+        return;
+    }
+
+    try {
+        await firebaseSignOut(currentAdmin.auth);
+    } catch (error) {
+        console.error("Logout failed:",error);
+        alert("Unable to log out: " + error.message);
+    }
+};
+
+// Initial page rendering.
+renderDashboard();
+renderBinsTable();
+renderSchedule();
+renderAlerts();
+</script>
+
+
+<style>
+.demo-notice{margin:0 0 18px;padding:12px 16px;border:1px solid #b8d8c5;border-radius:12px;background:#effaf3;color:#24583a;font-size:13px;line-height:1.55}
+.demo-notice strong{display:block;margin-bottom:3px}
+.demo-readonly{opacity:.72;cursor:not-allowed!important}
+</style>
+<script>
+/* Public portfolio demonstration: deliberately offline and disconnected from Firebase. */
+document.addEventListener("DOMContentLoaded", () => {
+  const login = document.getElementById("loginScreen");
+  const app = document.getElementById("mainWebsite");
+  if (login) login.style.display = "none";
+  if (app) app.style.display = "flex";
+  const notice = document.createElement("div");
+  notice.className = "demo-notice";
+  notice.innerHTML = "<strong>Public demonstration mode</strong>All figures and records shown here are sample data for portfolio presentation. This preview does not connect to a live ESP32 device, Firebase project, or production database. Changes and report submissions are disabled.";
+  const main = document.querySelector("main.main");
+  if (main) main.insertBefore(notice, main.firstChild);
+
+  bins = [
+    {id:"BIN001",location:"Block A",level:68,source:"ESP32 sample reading"},
+    {id:"BIN002",location:"Block B",level:75,source:"Simulated"},
+    {id:"BIN003",location:"Block C",level:95,source:"Simulated"},
+    {id:"BIN004",location:"Block D",level:30,source:"Simulated"},
+    {id:"BIN005",location:"Block E",level:60,source:"Simulated"},
+    {id:"BIN006",location:"Block F",level:85,source:"Simulated"}
+  ];
+  const now = Date.now();
+  mlPredictions = [
+    {binId:"BIN001",currentFill:68,predictedFill6h:82,priority:"HIGH",recommendation:"Plan collection within the next six hours.",collectionWindow:"Within 6 hours",predictionTimestamp:now},
+    {binId:"BIN002",currentFill:75,predictedFill6h:88,priority:"HIGH",recommendation:"Review collection requirement soon.",collectionWindow:"Within 6 hours",predictionTimestamp:now},
+    {binId:"BIN003",currentFill:95,predictedFill6h:98,priority:"CRITICAL",recommendation:"Prioritise collection immediately.",collectionWindow:"As soon as possible",predictionTimestamp:now},
+    {binId:"BIN004",currentFill:30,predictedFill6h:42,priority:"LOW",recommendation:"No urgent collection required.",collectionWindow:"Not required yet",predictionTimestamp:now},
+    {binId:"BIN005",currentFill:60,predictedFill6h:69,priority:"LOW",recommendation:"Continue routine monitoring.",collectionWindow:"Not required yet",predictionTimestamp:now},
+    {binId:"BIN006",currentFill:85,predictedFill6h:93,priority:"CRITICAL",recommendation:"Schedule collection before overflow risk.",collectionWindow:"Within 6 hours",predictionTimestamp:now}
+  ];
+  savedTasks = {
+    BIN001:{status:"Pending"}, BIN002:{status:"In Progress"}, BIN003:{status:"Pending"},
+    BIN004:{status:"Pending"}, BIN005:{status:"Completed"}, BIN006:{status:"Pending"}
+  };
+  collectionHistory = {
+    demo1:{binId:"BIN005",location:"Block E",dataSource:"SIMULATED",fillLevelBeforeCollection:92,fillLevelAfterCollection:10,completedAt:now-86400000,completedBy:"Demo operator"},
+    demo2:{binId:"BIN002",location:"Block B",dataSource:"SIMULATED",fillLevelBeforeCollection:95,fillLevelAfterCollection:10,completedAt:now-172800000,completedBy:"Demo operator"},
+    demo3:{binId:"BIN001",location:"Block A",dataSource:"ESP32_LIVE",fillLevelBeforeCollection:91,fillLevelAfterCollection:null,completedAt:now-259200000,completedBy:"Demo operator"}
+  };
+  feedbackRecords = {
+    sample1:{category:"Hardware / Sensor Problem",binId:"BIN001",userName:"Demo user",description:"Sample report showing how a sensor issue can be documented and reviewed.",status:"In Progress",timestamp:now-3600000},
+    sample2:{category:"Bin Full / Overflowing",binId:"BIN003",userName:"Demo user",description:"Sample report for a bin that requires collection attention.",status:"Resolved",timestamp:now-86400000}
+  };
+  persistentAlerts = {};
+  persistentAlertsLoaded = false;
+  latestDataTime = new Date(now);
+  currentAdmin = null;
+  document.getElementById("profileName").textContent = "Portfolio Demonstration";
+  document.getElementById("profileEmail").textContent = "Offline sample environment";
+  document.querySelectorAll("#profile .profile-row").forEach(row => {
+    if (row.textContent.includes("Authentication")) row.querySelector("b").textContent = "Disabled in demo";
+    if (row.textContent.includes("Database")) row.querySelector("b").textContent = "Offline sample data";
+  });
+  document.querySelectorAll("#scheduleList select, #feedbackList select, #feedbackForm input, #feedbackForm select, #feedbackForm textarea, #feedbackForm button").forEach(el => { el.disabled = true; el.classList.add("demo-readonly"); });
+  const feedbackForm = document.getElementById("feedbackForm");
+  if (feedbackForm) feedbackForm.addEventListener("submit", e => { e.preventDefault(); });
+  const feedbackSubmit = document.getElementById("feedbackSubmit");
+  if (feedbackSubmit) feedbackSubmit.disabled = true;
+  document.querySelectorAll("#alertsList button, #feedbackList button").forEach(el => { el.disabled = true; el.classList.add("demo-readonly"); });
+  renderDashboard(); renderBinsTable(); renderSchedule(); renderCollectionHistory(); renderAlerts(); renderFeedback();
+  document.querySelectorAll("#scheduleList select, #alertsList button, #feedbackList select, #feedbackList button").forEach(el => { el.disabled = true; el.classList.add("demo-readonly"); });
+  const lastData = document.getElementById("lastDataUpdate");
+  if (lastData) lastData.textContent = "Sample data loaded · Offline demonstration";
+  const predictionUpdate = document.getElementById("lastPredictionUpdate");
+  if (predictionUpdate) predictionUpdate.textContent = "Sample prediction values · Not live";
+});
+</script>
+
+</body>
+</html>
